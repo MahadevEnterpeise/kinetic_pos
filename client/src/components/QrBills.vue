@@ -442,15 +442,15 @@ html, body {
   gap: 6px;
 }
 
-.pending-card:hover { 
-  border-color: #0077B6; 
-  background: #f0f8ff; 
+.pending-card:hover {
+  border-color: #0077B6;
+  background: #f0f8ff;
 }
 
-.pending-card.active { 
-  border-color: #0077B6; 
-  background: #e6f4fb; 
-  box-shadow: 0 0 0 2px rgba(0, 119, 182, 0.2); 
+.pending-card.active {
+  border-color: #0077B6;
+  background: #e6f4fb;
+  box-shadow: 0 0 0 2px rgba(0, 119, 182, 0.2);
 }
 
 .card-top-row {
@@ -520,15 +520,15 @@ html, body {
   margin-top: 2px;
 }
 
-.muted { 
-  color: #64748b; 
-  font-size: 0.8rem; 
+.muted {
+  color: #64748b;
+  font-size: 0.8rem;
 }
 
-.empty { 
-  padding: 40px; 
-  text-align: center; 
-  color: #94a3b8; 
+.empty {
+  padding: 40px;
+  text-align: center;
+  color: #94a3b8;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -542,6 +542,8 @@ html, body {
 
 .client-bill {
   width: 50%;
+  height: 100%;
+  min-height: 0;
   background-color: #ffffff;
   color: #1e293b;
   overflow: hidden;
@@ -551,7 +553,7 @@ html, body {
 }
 
 .bill-header {
-  padding: 18px 20px 0 20px;
+  padding: 14px 20px 0 20px;
   background: #ffffff;
   flex-shrink: 0;
 }
@@ -565,20 +567,22 @@ html, body {
 }
 
 .bill-meta-summary {
-  margin-top: 10px;
-  padding: 10px 12px;
+  margin-top: 8px;
+  padding: 8px 10px;
   background: #f8fafc;
   border: 1px solid #e2e8f0;
   border-radius: 8px;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 16px;
-  font-size: 0.82rem;
+  gap: 4px 14px;
+  font-size: 0.78rem;
+  max-height: 76px;
+  overflow-y: auto;
 }
 
 .meta-item {
   display: flex;
-  gap: 5px;
+  gap: 4px;
   align-items: center;
 }
 
@@ -590,6 +594,7 @@ html, body {
 .meta-key {
   font-weight: 600;
   color: #64748b;
+  white-space: nowrap;
 }
 
 .meta-val {
@@ -604,7 +609,7 @@ html, body {
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 20px;
+  padding: 10px 20px;
   flex-shrink: 0;
   border-bottom: 2px solid #e2e8f0;
   box-sizing: border-box;
@@ -623,7 +628,7 @@ html, body {
 #p { text-align: right; width: 35%; }
 
 .bills {
-  flex: 1;
+  flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
@@ -638,54 +643,54 @@ html, body {
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 4px;
+  padding: 8px 4px;
   font-size: 0.85rem;
   cursor: pointer;
+  flex-shrink: 0;
   border-bottom: 1px solid #f1f5f9;
   transition: background 0.15s;
+  box-sizing: border-box;
 }
 
-.bdata:hover { 
-  background: rgba(239, 68, 68, 0.05); 
+.bdata:hover {
+  background: rgba(239, 68, 68, 0.05);
   border-radius: 6px;
 }
 
-.n { 
-  width: 50%; 
-  text-align: left; 
-  overflow: hidden; 
+.n {
+  width: 50%;
+  text-align: left;
+  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   color: #334155;
   font-weight: 500;
 }
 
-.q { 
-  overflow: hidden; 
-  text-align: center; 
-  width: 15%; 
+.q {
+  overflow: hidden;
+  text-align: center;
+  width: 15%;
   color: #64748b;
 }
 
-.p { 
-  overflow: hidden; 
-  text-align: right; 
-  width: 35%; 
+.p {
+  overflow: hidden;
+  text-align: right;
+  width: 35%;
   color: #1e293b;
   font-weight: 600;
 }
 
 .last {
-  position: sticky;
-  bottom: 0;
   background: #f8fafc;
   border-top: 1px solid #e2e8f0;
-  padding: 15px 20px;
+  padding: 12px 20px;
   flex-shrink: 0;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .last span {
@@ -699,10 +704,10 @@ html, body {
   font-weight: 500;
 }
 
-.input-span input { 
-  width: 65px; 
+.input-span input {
+  width: 65px;
   padding: 4px;
-  text-align: center; 
+  text-align: center;
   border: 1px solid #cbd5e1;
   border-radius: 6px;
   font-size: 0.85rem;
@@ -732,8 +737,8 @@ html, body {
 }
 
 button {
-  padding: 12px;
-  font-size: 1rem;
+  padding: 10px 12px;
+  font-size: 0.95rem;
   font-weight: 600;
   width: 100%;
   margin-top: 0;
