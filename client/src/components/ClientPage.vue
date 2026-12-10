@@ -336,8 +336,8 @@ async function bill(statusType = 'paid') {
     if (result.shopname) {
       currentShopName = result.shopname;
       shop = result.shopname;
-      mobile=result.mobile;
-      address=result.address;
+      mobile.value=result.mobile;
+      address.value=result.address;
     }
 
     const printDate = new Date().toLocaleDateString();
