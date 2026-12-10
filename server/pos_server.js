@@ -283,15 +283,17 @@ router.get('/billing/products', async (req, res) => {
       pid: item.pid || item.id
     }));
 
-    return res.status(200).json(formattedItems);
+    return res.status(200).json({
+      shopName: menuData.shopName,
+      currency: menuData.currency,
+      products: formattedItems
+    });
 
   } catch (error) {
     console.error('❌ Error fetching shop products:', error.message);
     return res.status(500).json({ error: 'Internal Server Error' });
   }
 });
-
-
 
 
 // 2. Place a new customer order (creates pending bill and triggers WebSocket alert to shop tablet)
@@ -576,7 +578,7 @@ router.post('/bills', resolveActorContext, async (req, res) => {
         const updatedCatalog = await dbActions.getBillingProducts(shopId);
         broadcastStockUpdate(shopId, updatedCatalog);
         const shop=await dbActions.getOwnerDashboard(shopId,clientUid);
-        res.status(201).json({ billnum: fakeBillnum, id: fakeBillnum,shopname:shop.shop });
+        res.status(201).json({ billnum: fakeBillnum, id: fakeBillnum,shopname:shop.shop,address:shop.address,mobile:shop.mobile });
     } catch (error) {
         console.error('❌ Error saving bill:', error.message);
         res.status(500).json({ error: 'Internal Server Error' });

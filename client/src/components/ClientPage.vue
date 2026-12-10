@@ -146,6 +146,8 @@ const orderType = ref('Dine-In');
 const Token = sessionStorage.getItem('userToken');
 const shopId = sessionStorage.getItem('shopId') || sessionStorage.getItem('shopid');
 const clientUid = Token;
+const address=ref('');
+const mobile=ref('');
 
 watch(() => eventBus.refreshPending, () => {
   console.log('Event bus triggered from sibling component.');
@@ -335,6 +337,8 @@ async function bill(statusType = 'paid') {
     if (result.shopname) {
       currentShopName = result.shopname;
       shop = result.shopname;
+      mobile=result.mobile;
+      address=result.address;
     }
 
     const printDate = new Date().toLocaleDateString();
@@ -350,7 +354,8 @@ async function bill(statusType = 'paid') {
         billnum: billnumResult,
         currency: currency.value,
         shopname: currentShopName,
-        mobile: trimmedMobile,
+        mobile: mobile.value,
+        address:address.value,
         customerMobile: trimmedMobile,
         chefNote: trimmedChefNote,
         note: trimmedChefNote,

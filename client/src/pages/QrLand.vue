@@ -5,7 +5,7 @@
     <div class="header-main">
       <h1>{{ activeTab === 'catalog' ? 'Menu & Stock' : 'Bills & Status' }}</h1>
       <div class="header-badges">
-        <span class="badge-pill">Shop: <strong>{{ shopId }}</strong></span>
+        <span class="badge-pill">Shop: <strong>{{ shopName }}</strong></span>
         <span v-if="customerMobile" class="badge-pill">📱 {{ customerMobile }}</span>
       </div>
     </div>
@@ -315,12 +315,12 @@ const shopId = computed(() => route.params.shopId || sessionStorage.getItem('sho
 const clientUid = sessionStorage.getItem('userToken');
 
 const activeTab = ref('catalog');
-const currency = ref('LKR');
+const currency = ref('');
 const customerMobile = ref('');
 const orderType = ref('Dine-In');
 const paymentType = ref('Card');
 const note = ref('');
-
+const shopName=ref('')
 // Catalog data
 const products = ref([]);
 const cart = ref({});
@@ -433,13 +433,17 @@ async function fetchCatalog() {
       const errText = await res.text();
       throw new Error(errText || 'Failed to load stock.');
     }
-    
+
     const data = await res.json();
     products.value = Array.isArray(data) ? data : (data.products || []);
 
-    if (products.value.length > 0 && products.value[0].currency) {
-      currency.value = products.value[0].currency;
+    if (data.currency) {
+      currency.value = data.currency;
     }
+    if (data.shopName) {
+      shopName.value = data.shopName;
+    }
+
   } catch (err) {
     catalogError.value = err.message;
     products.value = [];
@@ -447,6 +451,7 @@ async function fetchCatalog() {
     loadingCatalog.value = false;
   }
 }
+
 
 async function fetchCustomerOrders() {
   const currentShopId = shopId.value;

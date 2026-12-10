@@ -357,7 +357,7 @@ saveLogData: async (username, reason, usertype, status) => {
         try {
             //const shopQuery = `SELECT name, currency FROM users WHERE sid = ? AND uid = ? AND usertype = 'owner' OR 'client' LIMIT 1`;
             const shopQuery = `
-    SELECT name, currency 
+    SELECT name, currency,address,mobile 
     FROM users 
     WHERE sid = ? AND uid = ? AND (usertype = 'owner' OR usertype = 'client') 
     LIMIT 1
@@ -369,6 +369,8 @@ saveLogData: async (username, reason, usertype, status) => {
             }
 
             const shopName = shopRows[0].name || 'Unknown Shop';
+            const address = shopRows[0].address || 'Unknown';
+            const mobile = shopRows[0].mobile || '000000';
             const activeCurrency = shopRows[0].currency || 'LKR';
 
             const metricsQuery = `
@@ -412,7 +414,9 @@ saveLogData: async (username, reason, usertype, status) => {
                 shop: shopName,
                 sales,
                 count,
-                currency: activeCurrency
+                currency: activeCurrency,
+                address:address,
+                mobile:mobile
             };
         } catch (error) {
             throw new Error(`[DB Error] Failed to generate owner dashboard data: ${error.message}`);
