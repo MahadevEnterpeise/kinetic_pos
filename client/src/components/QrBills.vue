@@ -132,7 +132,7 @@ const router = useRouter();
 const Token = sessionStorage.getItem('userToken');
 const shopId = sessionStorage.getItem('shopId') || sessionStorage.getItem('shopid');
 const clientUid = Token;
-
+const shopName = ref('KINETIC POS');
 const pendingOrders = ref([]);
 const selectedOrder = ref(null);
 const loading = ref(true);
@@ -304,7 +304,7 @@ async function bill() {
     const kotPayload = {
       arrays: JSON.parse(JSON.stringify(selectedItems.value.map(i => ({ ...i, price: i.price * i.qty })))),
       billnum: finalBillNum,
-      shopname: selectedOrder.value.shopname || 'KINETIC POS',
+      shopname: selectedOrder.value.shopName || shopName.value,
       orderType: currentOrderType,
       paymentType: currentPaymentType,
       note: currentNote
@@ -336,12 +336,16 @@ async function fetchPendingOrders() {
   loading.value = true;
   try {
     const res = await fetch(`${link}/pendingorders`, {
-      headers: { 'Authorization': `Bearer ${Token}`, 'shop-id': shopId, 'client-uid': clientUid }
+      headers: {
+        'Authorization': `Bearer ${Token}`,
+        'shop-id': shopId,
+        'client-uid': clientUid
+      }
     });
     if (!res.ok) throw new Error(`Fetch failed: ${res.status}`);
     const serverData = await res.json();
 
-    const validServerOrders = serverData.map(order => ({
+    const validServerOrders = (Array.isArray(serverData) ? serverData : []).map(order => ({
       ...order,
       orderType: order.orderType || 'Dine-In',
       paymentType: order.paymentType || 'Cash',
@@ -350,7 +354,12 @@ async function fetchPendingOrders() {
     }));
 
     pendingOrders.value = validServerOrders;
-    if (validServerOrders.length > 0) currency.value = validServerOrders[0].currency || 'LKR';
+
+    if (validServerOrders.length > 0) {
+      const firstOrder = validServerOrders[0];
+      if (firstOrder.currency) currency.value = firstOrder.currency;
+      if (firstOrder.shopName) shopName.value = firstOrder.shopName;
+    }
   } catch (err) {
     console.error('Failed to fetch pending orders:', err);
     pendingOrders.value = [];
