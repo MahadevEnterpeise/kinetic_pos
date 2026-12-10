@@ -990,6 +990,21 @@ throw new Error(`[DB Error] Failed to save bill and update stock: ${error.messag
 
     getPastOrdersHistory: async (sid) => {
   try {
+    // 1. Fetch shop details (shopName, currency, address, shopMobile)
+    const shopQuery = `
+      SELECT name AS shopName, currency, address, mobile AS shopMobile 
+      FROM users 
+      WHERE sid = ? 
+      LIMIT 1
+    `;
+    const [shopRows] = await db.query(shopQuery, [sid]);
+    const shopInfo = shopRows[0] || {};
+    const shopName = shopInfo.shopName || 'KINETIC POS';
+    const currency = shopInfo.currency || 'LKR';
+    const shopAddress = shopInfo.address || '';
+    const shopMobile = shopInfo.shopMobile || '';
+
+    // 2. Fetch past orders
     const query = `
       SELECT 
         b.billnum, 
@@ -1024,19 +1039,21 @@ throw new Error(`[DB Error] Failed to save bill and update stock: ${error.messag
         groupedMap[orderId] = {
           id: orderId,
           billnum: row.billnum,
-          // Capture bill-level sc and rc (grabbing from the first row of the bill group)
           sc: Number(row.sc) || 0,
           rc: Number(row.rc) || 0,
           subtotal: 0,
           total: 0,
           date: row.time,
           status: row.status,
-          mobile: row.mobile,
+          mobile: row.mobile,          // Customer mobile
+          shopMobile: shopMobile,      // Shop mobile
+          shopName: shopName,          // Shop name
+          address: shopAddress,        // Shop address
+          currency: currency,          // Shop currency
           orderType: row.orderType || 'Dine-In',
           paymentType: row.paymentType || 'Cash',
           note: row.note || '',
           staffName: row.actorName || 'System / Client',
-          currency: 'LKR',
           items: []
         };
       }
@@ -1050,13 +1067,12 @@ throw new Error(`[DB Error] Failed to save bill and update stock: ${error.messag
           name: row.name,
           qty: Number(row.qty) || 1,
           price: Number(row.price) || 0,
-          sc: Number(row.sc) || 0, // ✅ Pass sc to item level
-          rc: Number(row.rc) || 0  // ✅ Pass rc to item level
+          sc: Number(row.sc) || 0,
+          rc: Number(row.rc) || 0
         });
       }
     });
 
-    // Calculate final accurate totals incorporating SC and Discount percentages
     const resultOrders = Object.values(groupedMap).map(order => {
       const chargeAmount = (order.subtotal * order.sc) / 100;
       let stotal = order.subtotal + chargeAmount;
@@ -1071,6 +1087,7 @@ throw new Error(`[DB Error] Failed to save bill and update stock: ${error.messag
     throw new Error(`[DB Error] Failed to fetch past orders history: ${error.message}`);
   }
 },
+
 
     getOrdersWithNestedItems: async (shopId, status = 'pending') => {
     try {

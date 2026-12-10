@@ -204,6 +204,10 @@ const paidOrders = ref([]);
 const cancelledOrders = ref([]);
 const loading = ref(true);
 const currency = ref('LKR');
+const shopName = ref('KINETIC POS');
+const shopAddress = ref('');
+const shopMobile = ref('');
+
 const expandedOrderId = ref(null);
 const printingOrderId = ref(null);
 
@@ -265,21 +269,23 @@ async function reprintBillOnly(order) {
     const hasValidDate = !Number.isNaN(orderDateObj.getTime());
 
     const billPayload = {
-      arrays: formattedItems,
-      stotal: sub,
-      scvalue: scVal,
-      rcvalue: rcVal,
-      total: finalTotal,
-      billnum: order.billnum || order.id,
-      currency: order.currency || currency.value,
-      shopname: order.shopname || 'KINETIC POS',
-      mobile: order.mobile || '',
-      orderType: order.orderType || 'Dine-In',
-      paymentType: order.paymentType || 'Cash',
-      note: order.note || '',
-      date: hasValidDate ? orderDateObj.toLocaleDateString() : new Date().toLocaleDateString(),
-      time: hasValidDate ? orderDateObj.toLocaleTimeString() : new Date().toLocaleTimeString()
-    };
+  arrays: formattedItems,
+  stotal: sub,
+  scvalue: scVal,
+  rcvalue: rcVal,
+  total: finalTotal,
+  billnum: order.billnum || order.id,
+  currency: order.currency || currency.value,
+  shopname: order.shopName || shopName.value,
+  address: order.address || shopAddress.value,
+  mobile: order.shopMobile || shopMobile.value,
+  customerMobile:order.mobile,
+  orderType: order.orderType || 'Dine-In',
+  paymentType: order.paymentType || 'Cash',
+  note: order.note || '',
+  date: hasValidDate ? orderDateObj.toLocaleDateString() : new Date().toLocaleDateString(),
+  time: hasValidDate ? orderDateObj.toLocaleTimeString() : new Date().toLocaleTimeString()
+};
 
     const res = await printBill(billPayload);
     if (!res.success) {
@@ -320,8 +326,12 @@ onMounted(async () => {
     paidOrders.value = normalizedOrders.filter(o => o.status === 'paid');
     cancelledOrders.value = normalizedOrders.filter(o => o.status === 'cancelled' || o.status === 'rejected');
 
-    if (normalizedOrders.length > 0 && normalizedOrders[0].currency) {
-      currency.value = normalizedOrders[0].currency;
+    if (normalizedOrders.length > 0) {
+      const firstOrder = normalizedOrders[0];
+      if (firstOrder.currency) currency.value = firstOrder.currency;
+      if (firstOrder.shopName) shopName.value = firstOrder.shopName;
+      if (firstOrder.address) shopAddress.value = firstOrder.address;
+      if (firstOrder.shopMobile) shopMobile.value = firstOrder.shopMobile;
     }
   } catch (err) {
     console.error(err);
@@ -329,6 +339,7 @@ onMounted(async () => {
     loading.value = false;
   }
 });
+
 </script>
 
 <style scoped>
