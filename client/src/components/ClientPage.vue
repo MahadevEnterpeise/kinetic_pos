@@ -147,7 +147,6 @@ const Token = sessionStorage.getItem('userToken');
 const shopId = sessionStorage.getItem('shopId') || sessionStorage.getItem('shopid');
 const clientUid = Token;
 const address=ref('');
-const mobile=ref('');
 
 watch(() => eventBus.refreshPending, () => {
   console.log('Event bus triggered from sibling component.');
