@@ -431,24 +431,6 @@ router.post('/addExpenseCategory', resolveActorContext, async (req, res) => {
     }
 });
 
-router.post('/deleteExpenseCategory', resolveActorContext, async (req, res) => {
-    try {
-        const { shopId, id } = req.body;
-        if (!shopId || !id) return res.status(400).json({ error: 'Required fields missing' });
-
-        await dbActions.deleteExpenseCategory(shopId, id);
-        const { name: actor, role } = req.actorInfo;
-        const details = `${actor} deleted expense category ID #${id}`;
-
-        await dbActions.saveAuditLog(shopId, actor, role, 'EXPENSE', 'DELETE_EXPENSE_CATEGORY', details);
-        broadcastAuditAlert(shopId, 'Expense Category Deleted', details, actor, role);
-
-        res.status(200).json({ success: true });
-    } catch (error) {
-        console.error(error);
-        res.status(500).json({ error: 'Server error deleting expense category' });
-    }
-});
 
 router.post('/addExpense', resolveActorContext, async (req, res) => {
     try {
@@ -497,14 +479,33 @@ router.post('/updateExpenseStatus', resolveActorContext, async (req, res) => {
     }
 });
 
+router.post('/deleteExpenseCategory', resolveActorContext, async (req, res) => {
+    try {
+        const { shopId, id } = req.body;
+        if (!shopId || !id) return res.status(400).json({ error: 'Required fields missing' });
+
+        const deletedSummary = await dbActions.deleteExpenseCategory(shopId, id);
+        const { name: actor, role } = req.actorInfo;
+        const details = `${actor} deleted expense category ${deletedSummary}`;
+
+        await dbActions.saveAuditLog(shopId, actor, role, 'EXPENSE', 'DELETE_EXPENSE_CATEGORY', details);
+        broadcastAuditAlert(shopId, 'Expense Category Deleted', details, actor, role);
+
+        res.status(200).json({ success: true });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: 'Server error deleting expense category' });
+    }
+});
+
 router.post('/deleteExpense', resolveActorContext, async (req, res) => {
     try {
         const { shopId, id } = req.body;
         if (!shopId || !id) return res.status(400).json({ error: 'Required fields missing' });
 
-        await dbActions.deleteExpense(shopId, id);
+        const deletedSummary = await dbActions.deleteExpense(shopId, id);
         const { name: actor, role } = req.actorInfo;
-        const details = `${actor} deleted expense record ID #${id}`;
+        const details = `${actor} deleted expense ${deletedSummary}`;
 
         await dbActions.saveAuditLog(shopId, actor, role, 'EXPENSE', 'DELETE_EXPENSE', details);
         broadcastAuditAlert(shopId, 'Expense Deleted', details, actor, role);

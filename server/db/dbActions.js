@@ -598,18 +598,7 @@ saveLogData: async (username, reason, usertype, status) => {
         }
     },
 
-    // 3. Delete custom expense category
-    deleteExpenseCategory: async (shopId, id) => {
-        try {
-            await db.query(
-                `DELETE FROM expense_categories WHERE id = ? AND sid = ?`,
-                [id, shopId]
-            );
-            return true;
-        } catch (error) {
-            throw new Error(`[DB Error] Failed to delete expense category: ${error.message}`);
-        }
-    },
+    
 
     // 4. Add expense record (resolves user name before saving into created_by)
     addExpense: async (shopId, clientUid, data) => {
@@ -668,13 +657,37 @@ saveLogData: async (username, reason, usertype, status) => {
     },
 
     // 6. Delete expense record
-    deleteExpense: async (shopId, id) => {
+    deleteExpenseCategory: async (shopId, id) => {
         try {
-            await db.query(
-                `DELETE FROM expenses WHERE id = ? AND sid = ?`,
+            const [rows] = await db.query(
+                `SELECT name FROM expense_categories WHERE id = ? AND sid = ? LIMIT 1`,
                 [id, shopId]
             );
-            return true;
+            const catName = rows.length > 0 ? rows[0].name : `ID #${id}`;
+
+            await db.query(`DELETE FROM expense_categories WHERE id = ? AND sid = ?`, [id, shopId]);
+            return `"${catName}" (ID #${id})`;
+        } catch (error) {
+            throw new Error(`[DB Error] Failed to delete expense category: ${error.message}`);
+        }
+    },
+
+    deleteExpense: async (shopId, id) => {
+        try {
+            const [rows] = await db.query(
+                `SELECT category, description, quantity, total_amount, status, created_by
+                 FROM expenses
+                 WHERE id = ? AND sid = ?
+                 LIMIT 1`,
+                [id, shopId]
+            );
+
+            const summary = rows.length > 0
+                ? `"${rows[0].description}" under "${rows[0].category}" (Qty: ${rows[0].quantity}, Amount: ${rows[0].total_amount}, Status: ${rows[0].status}, Originally added by: ${rows[0].created_by})`
+                : `ID #${id}`;
+
+            await db.query(`DELETE FROM expenses WHERE id = ? AND sid = ?`, [id, shopId]);
+            return summary;
         } catch (error) {
             throw new Error(`[DB Error] Failed to delete expense: ${error.message}`);
         }
