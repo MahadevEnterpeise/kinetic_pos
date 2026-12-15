@@ -167,7 +167,8 @@
         <input 
           type="text" 
           v-model="auditSearchQuery" 
-          placeholder="Search by username or action..." 
+          @input="fetchAuditLogs"
+          placeholder="Search by username, action, or details..." 
           class="audit-search-input"
         />
       </div>
@@ -177,7 +178,7 @@
         <div class="audit-item" v-for="log in filteredAuditLogs" :key="log.id">
           <div class="audit-top">
             <span class="audit-actor">{{ log.actor_name }} ({{ log.actor_role }})</span>
-            <span class="audit-date">{{ log.created_at }}</span>
+            <span class="audit-date">{{ formatAuditDate(log.created_at) }}</span>
           </div>
           <div class="audit-title"><strong>{{ log.action_type }}</strong></div>
           <div class="audit-details">{{ log.details }}</div>
@@ -221,19 +222,18 @@ const unreadAuditCount = ref(0);
 const auditSearchQuery = ref('');
 let socket = null;
 
-// Computed property for local audit log filtering by username or action
+// Computed property for local audit log filtering by username, action, or details
 const filteredAuditLogs = computed(() => {
   if (!auditSearchQuery.value.trim()) return auditLogs.value;
   const query = auditSearchQuery.value.toLowerCase();
   return auditLogs.value.filter(log => 
     (log.actor_name && log.actor_name.toLowerCase().includes(query)) ||
-    (log.action_type && log.action_type.toLowerCase().includes(query))
+    (log.action_type && log.action_type.toLowerCase().includes(query)) ||
+    (log.details && log.details.toLowerCase().includes(query))
   );
 });
 
 onMounted(async () => {
-  alert(`uid is ${Token.value}`);
-  alert(`sid is ${shopId.value}`);
   if (!Token.value || !shopId.value) {
     router.push('/auth');
     return;
@@ -280,6 +280,22 @@ onUnmounted(() => {
   }
 });
 
+function formatLocalTimestamp(dateObj = new Date()) {
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${dateObj.getFullYear()}-${pad(dateObj.getMonth() + 1)}-${pad(dateObj.getDate())} ${pad(dateObj.getHours())}:${pad(dateObj.getMinutes())}:${pad(dateObj.getSeconds())}`;
+}
+
+function formatAuditDate(dateStr) {
+  if (!dateStr) return '';
+  // Convert ISO / UTC timestamp strings from MySQL/Node into device local time
+  const normalized = typeof dateStr === 'string' && !dateStr.includes('T') && !dateStr.endsWith('Z')
+    ? dateStr.replace(' ', 'T') + 'Z'
+    : dateStr;
+  const parsed = new Date(normalized);
+  if (isNaN(parsed.getTime())) return dateStr;
+  return formatLocalTimestamp(parsed);
+}
+
 async function fetchUnreadCount() {
   try {
     const res = await fetch(`${link}/notifications/unread-count`, {
@@ -299,7 +315,9 @@ async function fetchUnreadCount() {
 
 async function fetchAuditLogs() {
   try {
-    const queryParam = auditSearchQuery.value ? `?search=${encodeURIComponent(auditSearchQuery.value)}` : '';
+    const queryParam = auditSearchQuery.value.trim()
+      ? `?search=${encodeURIComponent(auditSearchQuery.value.trim())}`
+      : '';
     const res = await fetch(`${link}/audit-logs${queryParam}`, {
       headers: {
         'Authorization': `Bearer ${Token.value}`,
@@ -336,9 +354,9 @@ function setupWebSocket() {
           id: Date.now(),
           actor_name: msg.actorName || 'System',
           actor_role: msg.actorRole || 'manager',
-          action_type: msg.title,
+          action_type: msg.actionType || msg.title,
           details: msg.details,
-          created_at: new Date().toISOString().replace('T', ' ').substring(0, 19)
+          created_at: new Date().toISOString()
         });
       }
     } catch (e) {
@@ -351,6 +369,7 @@ async function toggleAuditDrawer() {
   auditDrawerOpen.value = !auditDrawerOpen.value;
   if (auditDrawerOpen.value) {
     unreadAuditCount.value = 0;
+    await fetchAuditLogs();
     try {
       await fetch(`${link}/notifications/mark-read`, {
         method: 'POST',
