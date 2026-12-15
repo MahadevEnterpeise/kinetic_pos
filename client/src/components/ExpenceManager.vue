@@ -20,7 +20,7 @@
 
     <!-- Add Custom Category -->
     <div class="category-box">
-      <input v-model="newCategoryName" placeholder="New category (e.g. Vegetables, Gas)" />
+      <input v-model="newCategoryName" placeholder="New category (e.g. Vegetables, Salary)" />
       <button class="cat-btn" @click="addExpenseCat">Add category</button>
     </div>
 
@@ -33,18 +33,9 @@
         </option>
       </select>
 
-      <input v-model="description" placeholder="Description (e.g. Chicken, Onion)" />
+      <input v-model="description" placeholder="Description (e.g. Chicken 5kg, Kasun Salary)" />
 
-      <div class="unit-group">
-        <input v-model.number="quantity" type="number" step="0.01" min="0" placeholder="Qty (e.g. 5)" />
-        <select v-model="unitType" class="unit-select">
-          <option value="kg">kg</option>
-          <option value="unit">unit</option>
-          <option value="g">g</option>
-          <option value="L">L</option>
-          <option value="pack">pack</option>
-        </select>
-      </div>
+      <input v-model.number="quantity" type="number" step="0.01" min="0" placeholder="Qty (default 1)" />
 
       <input v-model.number="totalAmount" type="number" step="0.01" min="0" placeholder="Total Amount" />
 
@@ -95,7 +86,7 @@
           </div>
 
           <div class="exp-meta">
-            <span>{{ exp.quantity }} {{ exp.unit }}</span>
+            <span>Qty: {{ exp.quantity }}</span>
             <span>•</span>
             <span>{{ formatDate(exp.expense_date || exp.created_at) }}</span>
           </div>
@@ -139,7 +130,6 @@ const newCategoryName = ref('');
 const selectedCategory = ref('');
 const description = ref('');
 const quantity = ref('');
-const unitType = ref('kg');
 const totalAmount = ref('');
 const status = ref('paid');
 
@@ -262,7 +252,7 @@ async function addExpense() {
         category: selectedCategory.value,
         description: description.value.trim(),
         quantity: Number(quantity.value) || 1,
-        unit: unitType.value,
+        unit: 'unit',
         total_amount: Number(totalAmount.value),
         status: status.value,
         shopId,
@@ -389,18 +379,6 @@ function formatDate(dateStr) {
   border: 1px solid #e2e8f0;
   border-radius: 8px;
   background: #ffffff;
-}
-
-.unit-group {
-  display: flex;
-  flex: 1;
-  min-width: 140px;
-  gap: 4px;
-}
-
-.unit-select {
-  max-width: 78px;
-  min-width: 68px;
 }
 
 input,
