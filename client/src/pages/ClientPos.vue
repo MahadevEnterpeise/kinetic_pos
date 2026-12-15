@@ -77,7 +77,7 @@
 
 </div>
 
-<div class="box" :class="{ active: number === 4 }" @click="selectNew(3)">
+<div class="box" :class="{ active: number === 4 }" @click="selectNew(4)">
 
 <p class="box-icon">💸</p>
 
