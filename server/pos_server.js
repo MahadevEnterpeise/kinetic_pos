@@ -400,117 +400,120 @@ router.post('/owner', async (req, res) => {
   }
 });
 router.post('/gather_expenses', async (req, res) => {
-  try {
-    const shopId = req.headers['shop-id'] || req.body.shopId;
-    const clientUid = req.headers['client-uid'] || req.headers['authorization']?.replace('Bearer ', '') || req.body.uid;
+    try {
+        const shopId = req.headers['shop-id'] || req.body.shopId;
+        if (!shopId) return res.status(400).json({ error: 'Shop ID is required' });
 
-    if (!shopId || !clientUid) {
-      return res.status(400).json({ error: 'Shop ID and Client ID are required.' });
+        const data = await dbActions.getExpensesData(shopId);
+        res.json(data);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: 'Server error fetching expenses' });
     }
-
-    const data = await dbActions.getExpensesData(shopId);
-    res.json(data);
-  } catch (error) {
-    console.error('❌ Error fetching expenses:', error.message);
-    res.status(500).json({ error: 'Internal Server Error' });
-  }
 });
 
-router.post('/addExpenseCategory', async (req, res) => {
-  try {
-    const shopId = req.headers['shop-id'] || req.body.shopId;
-    const clientUid = req.headers['client-uid'] || req.headers['authorization']?.replace('Bearer ', '') || req.body.uid;
-    const { name } = req.body;
+router.post('/addExpenseCategory', resolveActorContext, async (req, res) => {
+    try {
+        const { shopId, name } = req.body;
+        if (!shopId || !name?.trim()) return res.status(400).json({ error: 'Required fields missing' });
 
-    if (!shopId || !clientUid || !name?.trim()) {
-      return res.status(400).json({ error: 'Shop ID, Client ID, and Category Name are required.' });
+        const { name: actor, role } = req.actorInfo;
+        const category = await dbActions.addExpenseCategory(shopId, actor, name.trim());
+        const details = `${actor} added expense category "${name.trim()}"`;
+
+        await dbActions.saveAuditLog(shopId, actor, role, 'EXPENSE', 'ADD_EXPENSE_CATEGORY', details);
+        broadcastAuditAlert(shopId, 'New Expense Category Added', details, actor, role);
+
+        res.status(200).json(category);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: error.message || 'Server error saving expense category' });
     }
-
-    const category = await dbActions.addExpenseCategory(shopId, clientUid, name.trim());
-    res.json(category);
-  } catch (error) {
-    console.error('❌ Error adding expense category:', error.message);
-    res.status(500).json({ error: error.message || 'Internal Server Error' });
-  }
 });
 
-router.post('/deleteExpenseCategory', async (req, res) => {
-  try {
-    const shopId = req.headers['shop-id'] || req.body.shopId;
-    const clientUid = req.headers['client-uid'] || req.headers['authorization']?.replace('Bearer ', '') || req.body.uid;
-    const { id } = req.body;
+router.post('/deleteExpenseCategory', resolveActorContext, async (req, res) => {
+    try {
+        const { shopId, id } = req.body;
+        if (!shopId || !id) return res.status(400).json({ error: 'Required fields missing' });
 
-    if (!shopId || !clientUid || !id) {
-      return res.status(400).json({ error: 'Shop ID, Client ID, and Category ID are required.' });
+        await dbActions.deleteExpenseCategory(shopId, id);
+        const { name: actor, role } = req.actorInfo;
+        const details = `${actor} deleted expense category ID #${id}`;
+
+        await dbActions.saveAuditLog(shopId, actor, role, 'EXPENSE', 'DELETE_EXPENSE_CATEGORY', details);
+        broadcastAuditAlert(shopId, 'Expense Category Deleted', details, actor, role);
+
+        res.status(200).json({ success: true });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: 'Server error deleting expense category' });
     }
-
-    await dbActions.deleteExpenseCategory(shopId, id);
-    res.json({ success: true });
-  } catch (error) {
-    console.error('❌ Error deleting expense category:', error.message);
-    res.status(500).json({ error: 'Internal Server Error' });
-  }
 });
 
-router.post('/addExpense', async (req, res) => {
-  try {
-    const shopId = req.headers['shop-id'] || req.body.shopId;
-    const clientUid = req.headers['client-uid'] || req.headers['authorization']?.replace('Bearer ', '') || req.body.uid;
-    const { category, description, quantity, unit, total_amount, status } = req.body;
+router.post('/addExpense', resolveActorContext, async (req, res) => {
+    try {
+        const { shopId, category, description, quantity, unit, total_amount, status } = req.body;
+        if (!shopId || !category || !description || !total_amount) {
+            return res.status(400).json({ error: 'Required fields missing' });
+        }
 
-    if (!shopId || !clientUid || !category || !description || !total_amount) {
-      return res.status(400).json({ error: 'Missing required expense fields.' });
+        const { name: actor, role } = req.actorInfo;
+        const expense = await dbActions.addExpense(shopId, actor, {
+            category,
+            description,
+            quantity,
+            unit,
+            total_amount,
+            status
+        });
+        const details = `${actor} added expense "${description}" under "${category}" (Qty: ${Number(quantity) || 1}, Amount: ${total_amount}, Status: ${status})`;
+
+        await dbActions.saveAuditLog(shopId, actor, role, 'EXPENSE', 'ADD_EXPENSE', details);
+        broadcastAuditAlert(shopId, 'New Expense Added', details, actor, role);
+
+        res.status(200).json({ expense });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: 'Server error saving expense' });
     }
-
-    const expense = await dbActions.addExpense(shopId, clientUid, {
-      category,
-      description,
-      quantity,
-      unit,
-      total_amount,
-      status
-    });
-    res.json({ expense });
-  } catch (error) {
-    console.error('❌ Error adding expense:', error.message);
-    res.status(500).json({ error: 'Internal Server Error' });
-  }
 });
 
-router.post('/updateExpenseStatus', async (req, res) => {
-  try {
-    const shopId = req.headers['shop-id'] || req.body.shopId;
-    const clientUid = req.headers['client-uid'] || req.headers['authorization']?.replace('Bearer ', '') || req.body.uid;
-    const { id, status } = req.body;
+router.post('/updateExpenseStatus', resolveActorContext, async (req, res) => {
+    try {
+        const { shopId, id, status } = req.body;
+        if (!shopId || !id || !status) return res.status(400).json({ error: 'Required fields missing' });
 
-    if (!shopId || !clientUid || !id || !status) {
-      return res.status(400).json({ error: 'Shop ID, Client ID, Expense ID, and Status are required.' });
+        const { name: actor, role } = req.actorInfo;
+        await dbActions.updateExpenseStatus(shopId, actor, id, status);
+        const details = `${actor} changed expense #${id} status to "${status.toUpperCase()}"`;
+
+        await dbActions.saveAuditLog(shopId, actor, role, 'EXPENSE', 'UPDATE_EXPENSE_STATUS', details);
+        broadcastAuditAlert(shopId, 'Expense Status Updated', details, actor, role);
+
+        res.status(200).json({ updated_by: actor });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: 'Server error updating expense status' });
     }
-
-    const result = await dbActions.updateExpenseStatus(shopId, clientUid, id, status);
-    res.json(result);
-  } catch (error) {
-    console.error('❌ Error updating expense status:', error.message);
-    res.status(500).json({ error: 'Internal Server Error' });
-  }
 });
 
-router.post('/deleteExpense', async (req, res) => {
-  try {
-    const shopId = req.headers['shop-id'] || req.body.shopId;
-    const clientUid = req.headers['client-uid'] || req.headers['authorization']?.replace('Bearer ', '') || req.body.uid;
-    const { id } = req.body;
+router.post('/deleteExpense', resolveActorContext, async (req, res) => {
+    try {
+        const { shopId, id } = req.body;
+        if (!shopId || !id) return res.status(400).json({ error: 'Required fields missing' });
 
-    if (!shopId || !clientUid || !id) {
-      return res.status(400).json({ error: 'Shop ID, Client ID, and Expense ID are required.' });
+        await dbActions.deleteExpense(shopId, id);
+        const { name: actor, role } = req.actorInfo;
+        const details = `${actor} deleted expense record ID #${id}`;
+
+        await dbActions.saveAuditLog(shopId, actor, role, 'EXPENSE', 'DELETE_EXPENSE', details);
+        broadcastAuditAlert(shopId, 'Expense Deleted', details, actor, role);
+
+        res.status(200).json({ success: true });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: 'Server error deleting expense' });
     }
-
-    await dbActions.deleteExpense(shopId, id);
-    res.json({ success: true });
-  } catch (error) {
-    console.error('❌ Error deleting expense:', error.message);
-    res.status(500).json({ error: 'Internal Server Error' });
-  }
 });
 
 router.get('/search', async (req, res) => {
