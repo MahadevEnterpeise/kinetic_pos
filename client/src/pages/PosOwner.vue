@@ -74,7 +74,7 @@
             <div v-if="bills.length === 0" class="empty-text">No recent bills found</div>
             <div class="log" v-for="d in bills" :key="d.billnum">
               <div class="n">{{ d.mobile || 'N/A' }}</div>
-              <div class="d">{{ d.time }}</div>
+              <div class="d">{{ formatAuditDate(d.time) }}</div>
               <div class="p">{{ Number(d.price || 0).toFixed(2) }} LKR</div>
               <div class="b font-mono">{{ d.billnum }}</div>
             </div>
