@@ -3,12 +3,11 @@ const crypto = require('crypto');
 const { generateUID, generateSID } = require('../utils/idGenerator');
 
 const pool = mysql.createPool({
-    host: 'mysql-23f3db9b-mahadev100enterprise-c2a8.a.aivencloud.com',
-    port: 24973,
-    user: 'avnadmin',
-    password: 'AVNS_Ug02NIoa781tBRDl_3U',
+    host: '127.0.0.1',
+    port: 3306,
+    user: 'kinetic',
+    password: 'demo_pass',
     database: 'defaultdb',
-    ssl: { rejectUnauthorized: false },
     waitForConnections: true,
     connectionLimit: 10,
     queueLimit: 0
