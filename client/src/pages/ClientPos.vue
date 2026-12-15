@@ -30,7 +30,7 @@
 </div>
 <div class="work1" v-if="selected && number === 4">
 
-<QrBills/>
+<ExpenceManager/>
 
 </div>
 
@@ -190,6 +190,7 @@ import { useRouter } from 'vue-router';
 import QrBills from '../components/QrBills.vue';
 
 import { link } from '../assets/Link.js';
+import ExpenceManager from '../components/ExpenceManager.vue';
 
 
 const selected = ref(false)
