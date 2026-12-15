@@ -28,6 +28,11 @@
 <QrBills/>
 
 </div>
+<div class="work1" v-if="selected && number === 4">
+
+<QrBills/>
+
+</div>
 
 <div class="no" v-if="!selected">
 
@@ -69,6 +74,14 @@
 <p class="box-icon">⏳</p>
 
 <p class="box-label">Hold</p>
+
+</div>
+
+<div class="box" :class="{ active: number === 4 }" @click="selectNew(3)">
+
+<p class="box-icon">💸</p>
+
+<p class="box-label">Expence</p>
 
 </div>
 
