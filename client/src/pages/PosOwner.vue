@@ -13,6 +13,7 @@
       <div class="tools">
         <a href="#dashboard" class="tool" @click="mobileMenuOpen = false">📊 Dashboard</a>
         <a href="#staff" class="tool" @click="mobileMenuOpen = false">🏢 Management</a>
+        <a href="#Expence" class="tool" @click="mobileMenuOpen = false">🏢 Expence Manager</a>
         <a href="#customer" class="tool" @click="mobileMenuOpen = false">👥 Customer</a>
         <a href="#update" class="tool" @click="mobileMenuOpen = false">📦 Update</a>
         <a href="#past" class="tool" @click="mobileMenuOpen = false">🧾 Past Bill</a>
@@ -92,6 +93,10 @@
       <!-- Feature Sections -->
       <div id="update" class="section-block">
         <InventoryManager/>
+      </div>
+      <!-- Feature Sections -->
+      <div id="Expence" class="section-block">
+        <ExpenceManager/>
       </div>
       <!-- Feature Sections -->
       <div id="past" class="section-block">
@@ -194,6 +199,7 @@ import InventoryManager from '../components/InventoryManager.vue';
 import MyBill from '../components/MyBill.vue';
 import OwnerActions from '../components/OwnerActions.vue';
 import PastOrders from '../components/PastOrders.vue';
+import ExpenceManager from '..components/ExpenceManager.vue'
 
 const router = useRouter();
 const Token = ref(sessionStorage.getItem('userToken'));

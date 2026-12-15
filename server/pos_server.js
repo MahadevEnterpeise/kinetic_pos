@@ -399,7 +399,119 @@ router.post('/owner', async (req, res) => {
     res.status(500).json({ error: 'Server error' });
   }
 });
+router.post('/gather_expenses', async (req, res) => {
+  try {
+    const shopId = req.headers['shop-id'] || req.body.shopId;
+    const clientUid = req.headers['client-uid'] || req.headers['authorization']?.replace('Bearer ', '') || req.body.uid;
 
+    if (!shopId || !clientUid) {
+      return res.status(400).json({ error: 'Shop ID and Client ID are required.' });
+    }
+
+    const data = await dbActions.getExpensesData(shopId);
+    res.json(data);
+  } catch (error) {
+    console.error('❌ Error fetching expenses:', error.message);
+    res.status(500).json({ error: 'Internal Server Error' });
+  }
+});
+
+router.post('/addExpenseCategory', async (req, res) => {
+  try {
+    const shopId = req.headers['shop-id'] || req.body.shopId;
+    const clientUid = req.headers['client-uid'] || req.headers['authorization']?.replace('Bearer ', '') || req.body.uid;
+    const { name } = req.body;
+
+    if (!shopId || !clientUid || !name?.trim()) {
+      return res.status(400).json({ error: 'Shop ID, Client ID, and Category Name are required.' });
+    }
+
+    const category = await dbActions.addExpenseCategory(shopId, clientUid, name.trim());
+    res.json(category);
+  } catch (error) {
+    console.error('❌ Error adding expense category:', error.message);
+    res.status(500).json({ error: error.message || 'Internal Server Error' });
+  }
+});
+
+router.post('/deleteExpenseCategory', async (req, res) => {
+  try {
+    const shopId = req.headers['shop-id'] || req.body.shopId;
+    const clientUid = req.headers['client-uid'] || req.headers['authorization']?.replace('Bearer ', '') || req.body.uid;
+    const { id } = req.body;
+
+    if (!shopId || !clientUid || !id) {
+      return res.status(400).json({ error: 'Shop ID, Client ID, and Category ID are required.' });
+    }
+
+    await dbActions.deleteExpenseCategory(shopId, id);
+    res.json({ success: true });
+  } catch (error) {
+    console.error('❌ Error deleting expense category:', error.message);
+    res.status(500).json({ error: 'Internal Server Error' });
+  }
+});
+
+router.post('/addExpense', async (req, res) => {
+  try {
+    const shopId = req.headers['shop-id'] || req.body.shopId;
+    const clientUid = req.headers['client-uid'] || req.headers['authorization']?.replace('Bearer ', '') || req.body.uid;
+    const { category, description, quantity, unit, total_amount, status } = req.body;
+
+    if (!shopId || !clientUid || !category || !description || !total_amount) {
+      return res.status(400).json({ error: 'Missing required expense fields.' });
+    }
+
+    const expense = await dbActions.addExpense(shopId, clientUid, {
+      category,
+      description,
+      quantity,
+      unit,
+      total_amount,
+      status
+    });
+    res.json({ expense });
+  } catch (error) {
+    console.error('❌ Error adding expense:', error.message);
+    res.status(500).json({ error: 'Internal Server Error' });
+  }
+});
+
+router.post('/updateExpenseStatus', async (req, res) => {
+  try {
+    const shopId = req.headers['shop-id'] || req.body.shopId;
+    const clientUid = req.headers['client-uid'] || req.headers['authorization']?.replace('Bearer ', '') || req.body.uid;
+    const { id, status } = req.body;
+
+    if (!shopId || !clientUid || !id || !status) {
+      return res.status(400).json({ error: 'Shop ID, Client ID, Expense ID, and Status are required.' });
+    }
+
+    const result = await dbActions.updateExpenseStatus(shopId, clientUid, id, status);
+    res.json(result);
+  } catch (error) {
+    console.error('❌ Error updating expense status:', error.message);
+    res.status(500).json({ error: 'Internal Server Error' });
+  }
+});
+
+router.post('/deleteExpense', async (req, res) => {
+  try {
+    const shopId = req.headers['shop-id'] || req.body.shopId;
+    const clientUid = req.headers['client-uid'] || req.headers['authorization']?.replace('Bearer ', '') || req.body.uid;
+    const { id } = req.body;
+
+    if (!shopId || !clientUid || !id) {
+      return res.status(400).json({ error: 'Shop ID, Client ID, and Expense ID are required.' });
+    }
+
+    await dbActions.deleteExpense(shopId, id);
+    res.json({ success: true });
+  } catch (error) {
+    console.error('❌ Error deleting expense:', error.message);
+    res.status(500).json({ error: 'Internal Server Error' });
+  }
+});
 
 router.get('/search', async (req, res) => {
   try {

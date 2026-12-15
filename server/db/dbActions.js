@@ -556,6 +556,129 @@ saveLogData: async (username, reason, usertype, status) => {
         throw new Error(`[DB Error] Failed to fetch last 7 days sales/dues: ${error.message}`);
     }
 },
+    // 1. Gather expense categories and expenses for a shop
+    getExpensesData: async (shopId) => {
+        try {
+            const [categories] = await db.query(
+                `SELECT id, name FROM expense_categories WHERE sid = ? ORDER BY name ASC`,
+                [shopId]
+            );
+            const [expenses] = await db.query(
+                `SELECT id, category, description, quantity, unit, total_amount, status, created_by, updated_by, expense_date, created_at
+                 FROM expenses
+                 WHERE sid = ?
+                 ORDER BY id DESC`,
+                [shopId]
+            );
+            return { categories, expenses };
+        } catch (error) {
+            throw new Error(`[DB Error] Failed to fetch expenses data: ${error.message}`);
+        }
+    },
+
+    // 2. Add custom expense category (resolves user name before saving)
+    addExpenseCategory: async (shopId, clientUid, name) => {
+        try {
+            const [userRows] = await db.query(
+                `SELECT name, username FROM users WHERE uid = ? OR token = ? LIMIT 1`,
+                [clientUid, clientUid]
+            );
+            const addedBy = userRows.length > 0 ? (userRows[0].name || userRows[0].username || 'Staff') : 'Staff';
+
+            const [result] = await db.query(
+                `INSERT INTO expense_categories (sid, name, created_by) VALUES (?, ?, ?)`,
+                [shopId, name, addedBy]
+            );
+            return { id: result.insertId, name, created_by: addedBy };
+        } catch (error) {
+            if (error.code === 'ER_DUP_ENTRY') {
+                throw new Error('Category already exists.');
+            }
+            throw new Error(`[DB Error] Failed to add expense category: ${error.message}`);
+        }
+    },
+
+    // 3. Delete custom expense category
+    deleteExpenseCategory: async (shopId, id) => {
+        try {
+            await db.query(
+                `DELETE FROM expense_categories WHERE id = ? AND sid = ?`,
+                [id, shopId]
+            );
+            return true;
+        } catch (error) {
+            throw new Error(`[DB Error] Failed to delete expense category: ${error.message}`);
+        }
+    },
+
+    // 4. Add expense record (resolves user name before saving into created_by)
+    addExpense: async (shopId, clientUid, data) => {
+        try {
+            const [userRows] = await db.query(
+                `SELECT name, username FROM users WHERE uid = ? OR token = ? LIMIT 1`,
+                [clientUid, clientUid]
+            );
+            const addedBy = userRows.length > 0 ? (userRows[0].name || userRows[0].username || 'Staff') : 'Staff';
+
+            const [result] = await db.query(
+                `INSERT INTO expenses (sid, category, description, quantity, unit, total_amount, status, created_by)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+                [
+                    shopId,
+                    data.category,
+                    data.description,
+                    Number(data.quantity) || 1,
+                    data.unit || 'unit',
+                    Number(data.total_amount),
+                    data.status || 'paid',
+                    addedBy
+                ]
+            );
+
+            const [savedRows] = await db.query(
+                `SELECT id, category, description, quantity, unit, total_amount, status, created_by, updated_by, expense_date, created_at
+                 FROM expenses
+                 WHERE id = ?
+                 LIMIT 1`,
+                [result.insertId]
+            );
+            return savedRows[0];
+        } catch (error) {
+            throw new Error(`[DB Error] Failed to add expense: ${error.message}`);
+        }
+    },
+
+    // 5. Update expense status (resolves user name before saving into updated_by)
+    updateExpenseStatus: async (shopId, clientUid, id, status) => {
+        try {
+            const [userRows] = await db.query(
+                `SELECT name, username FROM users WHERE uid = ? OR token = ? LIMIT 1`,
+                [clientUid, clientUid]
+            );
+            const updatedBy = userRows.length > 0 ? (userRows[0].name || userRows[0].username || 'Staff') : 'Staff';
+
+            await db.query(
+                `UPDATE expenses SET status = ?, updated_by = ? WHERE id = ? AND sid = ?`,
+                [status, updatedBy, id, shopId]
+            );
+            return { updated_by: updatedBy };
+        } catch (error) {
+            throw new Error(`[DB Error] Failed to update expense status: ${error.message}`);
+        }
+    },
+
+    // 6. Delete expense record
+    deleteExpense: async (shopId, id) => {
+        try {
+            await db.query(
+                `DELETE FROM expenses WHERE id = ? AND sid = ?`,
+                [id, shopId]
+            );
+            return true;
+        } catch (error) {
+            throw new Error(`[DB Error] Failed to delete expense: ${error.message}`);
+        }
+    },
 
 
 

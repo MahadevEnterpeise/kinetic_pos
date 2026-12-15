@@ -155,7 +155,39 @@ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 `);
 console.log('✅ audit table verified/created successfully.');
+// Expense Categories Table 2026/12/24
+await db.query(`
+  CREATE TABLE IF NOT EXISTS expense_categories (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    sid VARCHAR(50) NOT NULL,
+    name VARCHAR(100) NOT NULL,
+    created_by VARCHAR(100) NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY unique_shop_exp_cat (sid, name),
+    INDEX idx_exp_cat_sid (sid)
+  );
+`);
+console.log('✅ expense_categories table verified/created successfully.');
 
+// Expenses Table
+await db.query(`
+  CREATE TABLE IF NOT EXISTS expenses (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    sid VARCHAR(50) NOT NULL,
+    category VARCHAR(100) NOT NULL,
+    description VARCHAR(255) NOT NULL,
+    quantity DECIMAL(10,2) DEFAULT 1.00,
+    unit VARCHAR(20) DEFAULT 'unit',
+    total_amount DECIMAL(10,2) NOT NULL,
+    status VARCHAR(20) DEFAULT 'paid',
+    created_by VARCHAR(100) NULL,
+    updated_by VARCHAR(100) NULL,
+    expense_date DATE DEFAULT (CURRENT_DATE),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_expenses_sid_date (sid, expense_date)
+  );
+`);
+console.log('✅ expenses table verified/created successfully.');
 // 8. Seed Default Kinetic Admin Account if not exists
 const [adminCheck] = await db.query(`SELECT uid FROM users WHERE usertype = 'kinetic_admin' LIMIT 1`);
 
